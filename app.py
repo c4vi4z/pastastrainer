@@ -184,6 +184,7 @@ class App:
 
         if updater is not None:
             threading.Thread(target=self.check_updates, args=(True,), daemon=True).start()
+            threading.Thread(target=self.sync_lists, args=(True,), daemon=True).start()
 
     def tk_error(self, exc, val, tb):
         bot_mod.file_log("tk fout: " + "".join(traceback.format_exception(exc, val, tb)))
@@ -231,7 +232,7 @@ class App:
         left.grid(row=2, column=0, sticky="w", padx=6, pady=4)
         ttk.Button(left, text="Voeg toe >>", command=self.add).pack(side="left", padx=(0, 4))
         ttk.Button(left, text="Alles >>", command=self.add_all).pack(side="left", padx=(0, 4))
-        ttk.Button(left, text="Vernieuw", command=self.refresh_lists).pack(side="left")
+        ttk.Button(left, text="Vernieuw", command=self.refresh_click).pack(side="left")
 
         right = ttk.Frame(box)
         right.grid(row=2, column=1, sticky="w", padx=6, pady=4)
@@ -519,6 +520,8 @@ class App:
                         self.btn_update.configure(text="Nu updaten", state="normal")
                 elif msg[0] == "updated":
                     self.handle_updated(msg[1])
+                elif msg[0] == "lists":
+                    self.refresh_lists()
         except queue.Empty:
             pass
 
@@ -565,6 +568,24 @@ class App:
             self.q.put(("upd", rel, "update beschikbaar: " + str(rel.get("tag_name", "?"))))
         elif not silent:
             self.q.put(("upd", None, "je hebt de nieuwste versie (" + bot_mod.APP_VERSION + ")"))
+
+    def sync_lists(self, silent):
+                if updater is None:
+                    return
+                try:
+                    res = updater.sync_lists(self.log)
+                except Exception as e:
+                    self.log("lijsten bijwerken mislukt: " + updater.describe(e))
+                    bot_mod.file_log(traceback.format_exc())
+                    return
+                if res["added"] or res["updated"] or not silent:
+                    self.log("lijsten: " + str(res["added"]) + " nieuw, " + str(res["updated"]) + " bijgewerkt, " + str(res["skipped"]) + " overgeslagen")
+                self.q.put(("lists",))
+
+    def refresh_click(self):
+                self.refresh_lists()
+                if updater is not None:
+                    threading.Thread(target=self.sync_lists, args=(False,), daemon=True).start()
 
     def update_click(self):
         if self.worker and self.worker.is_alive():

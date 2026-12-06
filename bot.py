@@ -34,7 +34,7 @@ LOG_PATH = os.path.join(PARENT, "memorybot.log")
 os.makedirs(LISTS_DIR, exist_ok=True)
 
 SKIP = "-- sla kaart over --"
-APP_VERSION = "1.0.8"
+APP_VERSION = "1.0.9"
 INSTALLER_API = 99
 
 DELAY_MIN = 1
