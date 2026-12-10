@@ -1,3 +1,4 @@
+# LESSON 1
 abbreviation = afkorting
 accurate = nauwkeurig
 attire = kleding
